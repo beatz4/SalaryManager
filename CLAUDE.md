@@ -68,7 +68,7 @@ The "급여 기준 관리" button opens a native `<dialog>` that edits the `pay_
 
 "엑셀 다운로드" builds `근무확인표_이름_YYYYMM.xlsx` for the selected member and displayed month. `workSheet()` lays out the sheet and calculates pay; `xlsx()`/`zip()` write the file without a library. Amounts are written as Excel formulas plus a cached value, so change both together. Rules set by the user: work on weekends and public holidays counts only as 휴일근무, and on other days hours beyond 8 count as 야근; both are paid at the 야근수당(시간당) rate. 출장(숙박) is paid per recorded day; 라인 and 공장 are work types with no allowance; 설비 is paid per half day (`equipmentDays()` counts morning and afternoon as 0.5 each, at most 1 day, and the rate is for 0.5 day); 유류비 and 기타수당 are monthly amounts. Shifts never cross midnight.
 
-The 주/목록 view switch is a placeholder with no handler.
+`state.view` is `month`, `week` or `list`. Month and week share the `cells` markup; week shows the Sunday-to-Saturday week containing `sel` and the arrows move 7 days. List shows one row per day with saved records in the displayed month (`rows`), with one line per member inside it (`people`). `y`/`m` always follow `sel`, so the monthly summary and the Excel export use the month of the selected date in every view.
 
 ### Testing
 
