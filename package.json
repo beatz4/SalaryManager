@@ -1,0 +1,10 @@
+{
+  "name": "work-calendar",
+  "private": true,
+  "scripts": {
+    "deploy": "node -e \"fs.mkdirSync('dist',{recursive:true});fs.copyFileSync('main.html','dist/index.html')\" && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
