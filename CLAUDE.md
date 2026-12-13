@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A Korean-language team work-schedule calendar ("근무관리 캘린더"). The whole app is one self-contained file, `main.html`, that runs by double-clicking it (no server). Data lives in a SQLite `.db` file at a location the user picks on their own PC. This is deliberate: do not move data to a server, and there is no login. There is no linter, test suite, or git repository.
+A Korean-language team work-schedule calendar ("근무관리 캘린더"). The whole app is one self-contained file, `main.html`, that runs by double-clicking it (no server). Data lives in a SQLite `.db` file at a location the user picks on their own PC. This is deliberate: do not move data to a server, and there is no login. There is no linter or test suite.
 
 ## Commands
 
@@ -55,12 +55,20 @@ Bundle and runtime errors appear in a red box at the bottom of the page (`#__bun
 - Uses the File System Access API, so only Chromium browsers (Chrome, Edge) work. The file handle is remembered in IndexedDB, per browser and per origin: `file://` and a deployed copy each need the file picked once. Browsers expose only the file name, never its full path.
 - On load, `state.phase` becomes `ready` (read automatically), `locked` (the browser requires a click to grant permission again), `none`, or `unsupported`.
 - All access goes through `useFile(handle, change)`. It takes a lock, re-reads the file from disk, applies the change, writes the file back, and returns fresh data. Do not keep an open database in memory: a second tab would overwrite newer data.
-- `SCHEMA` and `HOLIDAY_SEED` apply only when a new file is created. Changing them does not affect existing users' files; that needs an upgrade step. Holidays cover 2026-12-25 and all of 2027.
+- `SCHEMA` and `HOLIDAY_SEED` apply only when a new file is created. Changing them does not affect existing users' files; that needs a step in `upgrade()`, tracked by `PRAGMA user_version`. It runs in memory on every read and reaches the file with the next write, so its steps must be deterministic (no random ids). `SCHEMA` is frozen at version 1, and new files go through `upgrade()` too, so add new tables only there. Holidays cover 2026-12-25 and all of 2027.
 - Creating a file also imports records left in `localStorage` by the older version (`legacyData()`).
 
-`shiftOf(date, records)` decides what a day shows: the saved record, else a public holiday, else weekend (`off`), else `none` (미입력, shown blank). Days without a record must not be filled with a default shift. Shift types in `T` must match the `CHECK` in `SCHEMA`.
+A member can have several records per day: `records[memberId][date]` is a list of `{id, t, in, out, memo}`. `shiftsOf(date, records)` always returns a non-empty list for a day: the saved records, else a single entry for a public holiday, else weekend (`off`), else `none` (미입력, shown blank). Days without a record must not be filled with a default shift.
 
-The 주/목록 view switch and "+ 일정 추가" are placeholders with no handler.
+Hours are always computed per day with `dayMin(list)`, never by adding up records: overlapping time counts once, the break (30 min from 4 h worked, 1 h from 8 h) is deducted once from the daily total, plus a 30-minute dinner break when the day starts by 18:00 and ends after 18:30 (any work type, regardless of meal checkboxes), and gaps between records count toward both breaks. Daily allowances count days, not records. 중식/석식 are per-member flags in `pay_rates` (not per day): a checked meal counts once for each day whose 공장 records meet `factoryMeals()` (lunch: work overlapping 11:30–12:30; dinner: work past 18:30), is paid as 식대 at one company-wide price (`settings`, key `meal_price`), and the checkbox does not affect hours. On weekends and public holidays (`isRestDay()`) the record form also shows 중식/석식 checkboxes, stored in `records.lunch`/`dinner`: a checked meal is always paid, whatever the member flag, work type or time (`checkedMeals()`), still at most once per day. An unchecked rest day follows the normal conditions. Ignore the values of these columns on other days; older versions left some there.
+
+Users can choose only 설비, 라인, 출장(숙박), 공장, 반차 and 연차: `SELECTABLE` must match the `<option>` list in the markup. `office` and `remote` stay in `T` only to display older records; `holiday`, `off` and `none` are not selectable.
+
+The "급여 기준 관리" button opens a native `<dialog>` that edits the `pay_rates` table (one row per member, wages in whole won, `NULL` = not entered). Amount fields are driven by the `PAY` map; adding one needs a `PAY` entry, an `upgrade()` step, and an input in the markup. The `terms`, `hourly_wage` and `line_pay` columns are no longer shown but keep what users entered earlier. It also renames and adds members.
+
+"엑셀 다운로드" builds `근무확인표_이름_YYYYMM.xlsx` for the selected member and displayed month. `workSheet()` lays out the sheet and calculates pay; `xlsx()`/`zip()` write the file without a library. Amounts are written as Excel formulas plus a cached value, so change both together. Rules set by the user: work on weekends and public holidays counts only as 휴일근무, and on other days hours beyond 8 count as 야근; both are paid at the 야근수당(시간당) rate. 출장(숙박) is paid per recorded day; 라인 and 공장 are work types with no allowance; 설비 is paid per half day (`equipmentDays()` counts morning and afternoon as 0.5 each, at most 1 day, and the rate is for 0.5 day); 유류비 and 기타수당 are monthly amounts. Shifts never cross midnight.
+
+The 주/목록 view switch is a placeholder with no handler.
 
 ### Testing
 
