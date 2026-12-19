@@ -20,7 +20,7 @@ export default {
     try { q = JSON.parse(raw); } catch (e) { return fail(400, '요청 형식이 잘못됐어요'); }
     if (!q || typeof q !== 'object') return fail(400, '요청 형식이 잘못됐어요');
     // 비용에 영향을 주는 모델과 길이는 여기서 정한다
-    const body = { model: 'claude-opus-5-5', max_tokens: 16000, fallbacks: 'default', system: q.system, messages: q.messages, output_config: q.output_config };
+    const body = { model: 'claude-sonnet-5-5', max_tokens: 16000, fallbacks: 'default', system: q.system, messages: q.messages, output_config: q.output_config };
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
