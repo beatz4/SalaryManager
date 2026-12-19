@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A Korean-language team work-schedule calendar ("근무관리 캘린더"). The whole app is one self-contained file, `main.html`, that runs by double-clicking it (no server). Data lives in a SQLite `.db` file at a location the user picks on their own PC. This is deliberate: do not move data to a server, and there is no login. There is no linter or test suite.
+A Korean-language team work-schedule calendar ("근무관리 캘린더"). The whole app is one self-contained file, `main.html`, that runs by double-clicking it (no server). Data lives in a SQLite `.db` file at a location the user picks on their own PC. This is deliberate: do not move data to a server, and there is no login. The one exception is the AI command bar, which sends part of the calendar to the Claude API (see below). There is no linter or test suite.
 
 ## Commands
 
 ```bash
-npm run deploy   # optional: copy main.html to dist/index.html and publish it as a static page on Cloudflare (needs wrangler login)
+npm run deploy   # optional: copy main.html to dist/index.html and publish it with src/worker.js on Cloudflare (needs wrangler login)
 ```
 
 ### Editing the page
@@ -70,6 +70,14 @@ The "급여 기준 관리" button opens a native `<dialog>` that edits the `pay_
 
 `state.view` is `month`, `week` or `list`. Month and week share the `cells` markup; week shows the Sunday-to-Saturday week containing `sel` and the arrows move 7 days. List shows one row per day with saved records in the displayed month (`rows`), with one line per member inside it (`people`). `y`/`m` always follow `sel`, so the monthly summary and the Excel export use the month of the selected date in every view.
 
+### AI command bar
+
+The bar fixed to the bottom turns a Korean command into record changes. On the deployed page `askClaude()` posts to `/api/ai` (`src/worker.js`), which adds the API key and fixes the model and `max_tokens`; the prompt and schema live in `main.html`. The Worker needs two Cloudflare secrets, `ANTHROPIC_API_KEY` and `ACCESS_CODE`. The access code is required because the URL is public and anyone could otherwise spend the key; users enter it once per browser. Opened from `file://` there is no server, so the page calls the Claude API directly with a key the user enters. Keep the model, `max_tokens` and headers in both places in step. Never write keys into the repository.
+
+`aiContext()` sends member names and records for the months around the displayed and current month, with short ids (`m1`, `r1`) mapped back through `refs`. Pay data and memo text are deliberately not sent. The response follows the `AI_PLAN` schema; `aiSteps()` validates it and rejects the whole plan if any part is invalid. Nothing is saved until the user clicks 적용, and `applyAi()` then writes all steps in one `change()`, refusing if a record changed in the meantime. A new action needs an `AI_PLAN` entry, a line in `AI_SYSTEM`, and handling in `aiSteps()` and `applyAi()`. `AI_SYSTEM` also lists the work types, so keep it in line with `SELECTABLE`.
+
 ### Testing
+
+`wrangler dev` does not start on this machine (workerd is missing a Windows runtime DLL); `npx wrangler deploy --dry-run` works.
 
 The native file dialogs and permission prompts cannot be driven in headless Edge. Replace `window.showSaveFilePicker`/`showOpenFilePicker` with functions returning handles from `navigator.storage.getDirectory()`, on a page served from localhost.
