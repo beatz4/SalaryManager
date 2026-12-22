@@ -22,7 +22,7 @@ export default {
     // 도구는 브라우저가 실행하는 것만 받는다. type이 있는 도구(웹 검색 등)는 서버에서 실행돼 따로 비용이 든다
     const tools = Array.isArray(q.tools) ? q.tools.filter(t => t && !t.type) : undefined;
     // 비용에 영향을 주는 모델과 길이는 여기서 정한다
-    const body = { model: 'claude-sonnet-5-5', max_tokens: 16000, fallbacks: 'default', system: q.system, tools, messages: q.messages, output_config: q.output_config };
+    const body = { model: 'claude-sonnet-5-6', max_tokens: 16000, fallbacks: 'default', system: q.system, tools, messages: q.messages, output_config: q.output_config };
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
